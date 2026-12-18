@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>SilverMapTools</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div id="shell">
+    <!-- 独立 30px 标题栏 -->
+    <header id="titlebar">
+      <div class="tb-left" id="dragArea" title="按住拖动窗口">
+        <span class="dot waiting" id="statusDot"></span>
+        <span class="tb-title">SilverMap</span>
+        <span id="statusText">等待游戏</span>
+      </div>
+      <div class="tb-actions">
+        <button class="tb-btn active" id="btnFollow" title="自动居中跟随">跟随</button>
+        <button class="tb-btn" id="btnRotate" title="地图随视角旋转">旋转</button>
+        <button class="tb-btn" id="btnPass" title="Alt+T 鼠标穿透">穿透</button>
+        <button class="tb-btn" id="btnExpand" title="Alt+F 展开/收起大地图">展开</button>
+        <button class="tb-btn" id="btnMin" title="最小化">─</button>
+        <button class="tb-btn close" id="btnClose" title="关闭软件">✕</button>
+      </div>
+    </header>
+
+    <!-- 60FPS Canvas 地图主视口 -->
+    <main id="viewport">
+      <canvas id="mapCanvas"></canvas>
+
+      <!-- 31项细粒度分类筛选抽屉 -->
+      <section id="filterDrawer" hidden>
+        <div class="fd-head">
+          <span>点位筛选（地面）</span>
+          <div class="fd-head-actions">
+            <label class="fd-check"><input type="checkbox" id="chkProvisional"> 待确认点位</label>
+            <button class="tb-btn close" id="btnCloseFilter">✕</button>
+          </div>
+        </div>
+        <div id="filterBody"></div>
+      </section>
+    </main>
+
+    <!-- 独立 28px 底部快捷筛选栏（防换行单行设计） -->
+    <footer id="bottombar">
+      <div class="bb-left">
+        <button class="bb-chip active" id="btnFilter">筛选 <span id="filterCount"></span></button>
+        <button class="bb-chip" id="btnHideDone" title="隐藏已收集点位">隐已收</button>
+        <button class="bb-chip active" id="btnGuide" title="指引画外最近未完成点位">指引</button>
+      </div>
+      <div class="bb-right">
+        <input id="opacitySlider" type="range" min="35" max="100" value="94" title="窗口透明度">
+        <button class="bb-chip" id="btnRelocate" title="Alt+R 重新定位">重定位</button>
+        <button class="bb-chip" id="btnPack" title="切换本地 Gucia 数据包">数据包</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/pack/data.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

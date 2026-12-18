@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      color: #e6edf7;
+      user-select: none;
+    }
+    #card {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: rgba(14, 19, 28, 0.96);
+      border: 1px solid rgba(130, 175, 255, 0.42);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .head {
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      background: rgba(22, 31, 46, 0.98);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 6px;
+    }
+    #title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #btnClose {
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: #cbd5e1;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #btnClose:hover {
+      background: rgba(239, 68, 68, 0.78);
+      color: #fff;
+    }
+    .img-wrap {
+      width: 100%;
+      height: 142px;
+      flex-shrink: 0;
+      background: #0b1018;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #noImg {
+      font-size: 11px;
+      color: #64748b;
+    }
+    #subList {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .sub-item.done {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+    .sub-item .tag {
+      font-size: 10px;
+      color: #38bdf8;
+      flex-shrink: 0;
+    }
+    .sub-item.done .tag {
+      color: #22c55e;
+    }
+    .body {
+      flex: 1;
+      min-height: 0;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    #note {
+      font-size: 11px;
+      color: #fbbf24;
+      line-height: 1.35;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    #hint {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+    #btnToggle {
+      width: 100%;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.22);
+      color: #e0f2fe;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    #btnToggle.done {
+      border-color: rgba(34, 197, 94, 0.65);
+      background: rgba(34, 197, 94, 0.25);
+      color: #dcfce7;
+    }
+  </style>
+</head>
+<body>
+  <div id="card">
+    <div class="head">
+      <span id="title">点位预览</span>
+      <button id="btnClose" hidden>✕</button>
+    </div>
+    <div class="img-wrap" id="imgWrap">
+      <img id="img" alt="" hidden>
+      <span id="noImg" hidden>暂无实机截图</span>
+    </div>
+    <div id="subList" hidden></div>
+    <div class="body">
+      <div id="note"></div>
+      <div id="hint">左键固定详情 · 右键秒勾选</div>
+      <button id="btnToggle" hidden>标记为已收集</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      let lastRev = -1;
+      let currentId = null;
+
+      const titleEl = document.getElementById('title');
+      const imgWrap = document.getElementById('imgWrap');
+      const imgEl = document.getElementById('img');
+      const noImgEl = document.getElementById('noImg');
+      const subListEl = document.getElementById('subList');
+      const noteEl = document.getElementById('note');
+      const hintEl = document.getElementById('hint');
+      const btnClose = document.getElementById('btnClose');
+      const btnToggle = document.getElementById('btnToggle');
+
+      btnClose.addEventListener('click', function () {
+        fetch('/__smt/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'hide' })
+        }).catch(function () {});
+      });
+
+      function toggleId(id) {
+        fetch('/__smt/toggle_marker', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: id })
+        }).catch(function () {});
+      }
+
+      btnToggle.addEventListener('click', function () {
+        if (!currentId) return;
+        toggleId(currentId);
+      });
+
+      function applyState(d) {
+        currentId = d.id || null;
+        const isPin = d.mode === 'pin';
+        const items = Array.isArray(d.items) ? d.items : [];
+        const hasMulti = items.length > 1;
+
+        titleEl.textContent = (d.name || '') + (!isPin && !hasMulti && d.collected ? ' (已收)' : '');
+        noteEl.textContent = d.note || (isPin && !hasMulti ? '暂无附加说明' : '');
+        noteEl.hidden = !noteEl.textContent;
+
+        if (hasMulti) {
+          imgWrap.hidden = true;
+          subListEl.hidden = false;
+          subListEl.innerHTML = '';
+          items.forEach(function (it) {
+            const row = document.createElement('div');
+            row.className = 'sub-item' + (it.collected ? ' done' : '');
+            row.innerHTML = '<span>' + it.title + '</span><span class="tag">' + (it.collected ? '✓ 已收' : '未收') + '</span>';
+            if (isPin) {
+              row.addEventListener('click', function () { toggleId(it.id); });
+            }
+            subListEl.appendChild(row);
+          });
+        } else {
+          subListEl.hidden = true;
+          imgWrap.hidden = false;
+          if (d.image) {
+            if (imgEl.getAttribute('src') !== d.image) {
+              imgEl.src = d.image;
+            }
+            imgEl.hidden = false;
+            noImgEl.hidden = true;
+          } else {
+            imgEl.removeAttribute('src');
+            imgEl.hidden = true;
+            noImgEl.hidden = false;
+          }
+        }
+
+        btnClose.hidden = !isPin;
+        btnToggle.hidden = !isPin || hasMulti;
+        hintEl.hidden = isPin;
+        if (isPin && !hasMulti) {
+          btnToggle.textContent = d.collected ? '✓ 已收集（点击取消）' : '标记为已收集';
+          btnToggle.classList.toggle('done', Boolean(d.collected));
+        }
+      }
+
+      function poll() {
+        fetch('/__smt/preview')
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d.rev !== lastRev) {
+              lastRev = d.rev;
+              applyState(d);
+            }
+          })
+          .catch(function () {})
+          .finally(function () {
+            setTimeout(poll, 60);
+          });
+      }
+      poll();
+    })();
+  </script>
+</body>
+</html>
